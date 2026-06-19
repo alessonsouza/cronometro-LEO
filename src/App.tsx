@@ -38,7 +38,8 @@ function App() {
     setErro(null)
     setLoading(true)
     try {
-      const r = await api.registrarTempo({ clubeId, concurso, tempoMs })
+      // performance.now() é float; o backend exige ms inteiro.
+      const r = await api.registrarTempo({ clubeId, concurso, tempoMs: Math.round(tempoMs) })
       setResultado(r)
     } catch (err) {
       const msg =
