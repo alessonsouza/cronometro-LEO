@@ -30,3 +30,23 @@ Em produção é um **build arg** do Docker (o Vite embute a URL no bundle).
 Lista fixa (`src/lib/concursos.ts`), espelho da constante `CONCURSOS` do backend:
 Poesia LEO, Oratória LEO, Uniforme LEO, Garoto LEO, Garota LEO, Show LEO,
 Show LEÃO, MBP Inédita, Paródia LEO, EXPO LEO.
+
+## PWA (instalável e offline)
+
+O app é um PWA (`vite-plugin-pwa`): pode ser **instalado** (ícone na área de
+trabalho / tela inicial) e abre em janela própria, sem a barra do navegador.
+O manifest e o service worker são gerados no `build`. No Chrome/Edge, use o
+ícone de instalar na barra de endereço.
+
+## Janela flutuante (sobre os slides)
+
+O botão **"Janela flutuante"** destaca o cronômetro numa janelinha que fica
+**sempre por cima** das outras janelas (slides, etc.), via a API
+**Document Picture-in-Picture**. Funciona no **Chrome/Edge no desktop** — em
+navegadores sem suporte o botão simplesmente não aparece.
+
+- A janela flutuante mostra o tempo (e a legenda concurso · clube) e **acompanha
+  o cronômetro em tempo real**.
+- Os **controles** (Iniciar/Pausar/Zerar/Finalizar) ficam na **janela principal**
+  — isso evita uma limitação do React com eventos entre janelas. Mantenha a
+  janela principal acessível (ex.: na tela do notebook) para operar.

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Hero } from './components/Hero'
-import { Cronometro } from './components/Cronometro'
+import { Cronometro, type CronometroHandle } from './components/Cronometro'
 import { SuccessOverlay } from './components/SuccessOverlay'
 import { CONCURSOS } from './lib/concursos'
 import { api, ApiError, type Clube, type TempoRegistrado } from './lib/api'
@@ -12,11 +12,12 @@ function App() {
   const [clubeId, setClubeId] = useState('')
   const [concurso, setConcurso] = useState('')
   const [tempoMs, setTempoMs] = useState(0)
-  const [resetSignal, setResetSignal] = useState(0)
 
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [resultado, setResultado] = useState<TempoRegistrado | null>(null)
+
+  const cronoRef = useRef<CronometroHandle>(null)
 
   useEffect(() => {
     api
@@ -56,8 +57,12 @@ function App() {
     setResultado(null)
     setTempoMs(0)
     setClubeId('')
-    setResetSignal((n) => n + 1)
+    cronoRef.current?.zerar()
   }
+
+  const concursoLabel = CONCURSOS.find((c) => c.slug === concurso)?.label
+  const clubeNome = clubes?.find((c) => c.id === clubeId)?.nome
+  const legenda = [concursoLabel, clubeNome].filter(Boolean).join(' · ')
 
   return (
     <div className="page">
@@ -110,7 +115,7 @@ function App() {
               </div>
             </div>
 
-            <Cronometro key={resetSignal} onTempoChange={setTempoMs} />
+            <Cronometro ref={cronoRef} onTempoChange={setTempoMs} legenda={legenda} />
 
             <div className="finalizar-wrap">
               <button
