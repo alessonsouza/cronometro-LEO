@@ -1,25 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatTempo } from '../lib/tempo'
 
+// Relógio monotônico, isolado em escopo de módulo. Usado nas handlers e no
+// loop de animação (nunca durante o render).
+const nowMs = (): number => performance.now()
+
 type Props = {
   // Reportado a cada frame e nas transições (pausar/zerar). O pai usa para
   // habilitar "Finalizar" e gravar o tempo atual.
   onTempoChange: (ms: number) => void
-  // Quando este número muda, o cronômetro zera (usado pelo pai após gravar).
-  resetSignal?: number
 }
 
-export function Cronometro({ onTempoChange, resetSignal = 0 }: Props) {
+// Cronômetro imperativo. Para zerar de fora, o pai troca a `key` deste
+// componente (remonta limpo) — evita estado de reset acoplado por efeito.
+export function Cronometro({ onTempoChange }: Props) {
   const [ms, setMs] = useState(0)
   const [running, setRunning] = useState(false)
 
   // Tempo acumulado antes da corrida atual + referência do início da corrida.
-  // Medimos com performance.now() (não somamos ticks) para evitar drift.
+  // Medimos com nowMs() (não somamos ticks) para evitar drift.
   const accumRef = useRef(0)
   const startRef = useRef(0)
   const rafRef = useRef<number | null>(null)
   const onChangeRef = useRef(onTempoChange)
-  onChangeRef.current = onTempoChange
+
+  // Mantém a referência do callback atual sem reassinar durante o render.
+  useEffect(() => {
+    onChangeRef.current = onTempoChange
+  })
+
+  // Cleanup: nunca deixar um requestAnimationFrame rodando após desmontar.
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
 
   const stopLoop = () => {
     if (rafRef.current !== null) {
@@ -34,14 +49,14 @@ export function Cronometro({ onTempoChange, resetSignal = 0 }: Props) {
   }
 
   const tick = () => {
-    const elapsed = accumRef.current + (performance.now() - startRef.current)
+    const elapsed = accumRef.current + (nowMs() - startRef.current)
     report(elapsed)
     rafRef.current = requestAnimationFrame(tick)
   }
 
   const iniciar = () => {
     if (running) return
-    startRef.current = performance.now()
+    startRef.current = nowMs()
     setRunning(true)
     rafRef.current = requestAnimationFrame(tick)
   }
@@ -49,7 +64,7 @@ export function Cronometro({ onTempoChange, resetSignal = 0 }: Props) {
   const pausar = () => {
     if (!running) return
     stopLoop()
-    const elapsed = accumRef.current + (performance.now() - startRef.current)
+    const elapsed = accumRef.current + (nowMs() - startRef.current)
     accumRef.current = elapsed
     setRunning(false)
     report(elapsed)
@@ -62,16 +77,6 @@ export function Cronometro({ onTempoChange, resetSignal = 0 }: Props) {
     setRunning(false)
     report(0)
   }
-
-  // Cleanup: nunca deixar um rAF rodando após desmontar.
-  useEffect(() => stopLoop, [])
-
-  // Reset disparado pelo pai (após gravar com sucesso).
-  useEffect(() => {
-    if (resetSignal === 0) return
-    zerar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetSignal])
 
   const [mmss, cs] = formatTempo(ms).split('.')
 
